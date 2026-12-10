@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#100b18"><title>Night Drive for Princess</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#090a13;color:#fff1f8;font-family:Georgia,serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 8px #000}
+.pill{background:#120d20bb;border:1px solid #ffacd455;border-radius:20px;padding:8px 12px;font:11px Arial,sans-serif;letter-spacing:.12em}
+#message{position:fixed;left:50%;top:17%;transform:translateX(-50%);width:min(560px,90vw);text-align:center;padding:18px 20px;border:1px solid #ffacd477;border-radius:18px;background:#160e20eF;box-shadow:0 12px 45px #0009;opacity:0;transition:opacity .5s;pointer-events:none}
+#message.show{opacity:1;pointer-events:auto}#message small{font:10px Arial,sans-serif;letter-spacing:.22em;color:#ffacd4}#message h2{font-size:clamp(24px,5vw,38px);font-weight:400;margin:8px 0}#message p{font-size:15px;line-height:1.55;margin:0;color:#f6ddea}#continueBtn{margin-top:16px;display:none}#message.show #continueBtn{display:inline-block}
+#start,#finish{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 80%,#512247dd,#100b19f2 68%);z-index:5}
+.card{width:min(560px,100%);padding:30px 24px;text-align:center;border:1px solid #ffacd455;border-radius:26px;background:#170f20e8;box-shadow:0 20px 70px #0009}
+.eyebrow{font:10px Arial,sans-serif;letter-spacing:.25em;color:#ffacd4;text-transform:uppercase}
+h1{font-size:clamp(38px,9vw,65px);font-weight:400;line-height:1.03;margin:16px 0}
+.card p{font-size:16px;line-height:1.65;color:#f5dce9}
+button{border:0;border-radius:999px;padding:13px 22px;background:linear-gradient(100deg,#ff78b8,#ffc0df);color:#2b1022;font-weight:bold;font-size:14px}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px;pointer-events:none}
+.pad{display:flex;gap:12px;pointer-events:auto}
+.ctrl{width:64px;height:64px;border-radius:50%;background:#170f20bb;border:1px solid #ffacd477;color:#fff;font-size:24px;backdrop-filter:blur(6px);touch-action:none;user-select:none}
+.ctrl:active,.ctrl.down{background:#ff75b4;color:#2b1022}
+#pedals{display:flex;flex-direction:column;gap:9px;pointer-events:auto}
+#pedals .ctrl{width:72px;height:48px;border-radius:16px;font:11px Arial,sans-serif;letter-spacing:.08em}
+#hint{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);font:10px Arial,sans-serif;letter-spacing:.13em;color:#ffe1efaa;text-align:center;white-space:nowrap;pointer-events:none}
+#finish{display:none}
+#finish .letter{text-align:left;white-space:pre-line;border-left:2px solid #ff8fc8;padding-left:15px;margin:20px auto;max-width:450px}
+@media(min-width:800px){#controls{padding:0 8vw}.ctrl{width:72px;height:72px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="pill">A LITTLE NIGHT DRIVE ✦</div><div class="pill" id="distance">♡ 0 / 25 HEARTS</div></div>
+<div id="message"><small id="msgKicker">A LITTLE SURPRISE</small><h2 id="msgTitle"></h2><p id="msgBody"></p><button id="continueBtn">Continue driving ♥</button></div>
+<div id="hint">STEER: ← → / A D &nbsp; • &nbsp; ACCELERATE: ↑ / W &nbsp; • &nbsp; BRAKE: ↓ / S</div>
+<div id="controls">
+ <div class="pad"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div>
+ <div id="pedals"><button class="ctrl" data-key="up">ACCELERATE</button><button class="ctrl" data-key="down">BRAKE</button></div>
+</div>
+<div id="start"><div class="card"><div class="eyebrow">A road trip made just for you</div><h1>Ready, Princess?</h1><p>This isn't a real road trip, but I hope it feels like a little break from the busy world. Take your time, enjoy the ride, and let each stop bring you a small reason to smile.</p><p style="font:11px Arial,sans-serif;color:#d9aec6">A tiny surprise made just for you</p><button id="startBtn">Start driving ♥</button></div></div>
+<div id="finish"><div class="card"><div class="eyebrow">You made it</div><h1>Our destination: happiness</h1><div class="letter">Maa,
+
+I hope this little drive gave you a moment to pause and smile.
+
+Please remember to be kind to yourself. You don't have to figure everything out in one day. Take things one step at a time, rest when you need to, and never forget how much goodness you bring into the lives around you.
+
+Even from a distance, I'm always wishing you happiness, strength and peaceful days.
+
+Keep shining, Princess. ❤️</div><p>The road ends here, but my good wishes for you keep going.</p><button id="againBtn">Drive again ↻</button></div></div>
+<script>
+(()=>{
+ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+ let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+ function resize(){W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+ addEventListener('resize',resize);resize();
+ const messages=[
+  {t:"A little reminder for you 💌",b:"Maa I hope you always remember how special you are. You deserve all the happiness in this world."},
+  {t:"A little more love 💗",b:"I hope life is gentle with you maa. Even on the difficult days, please remember that you are loved, appreciated and never alone."},
+  {t:"You make the world brighter ✨",b:"Your smile, your kindness and the little things that make you who you are mean more than you know. I am so proud of you, Princess."},
+  {t:"A gentle reminder 🤍",b:"Please eat well, drink enough water and get some proper rest. You don't need to be strong every second. It's okay to pause, breathe and take things slowly."},
+  {t:"A wish for your journey ❤️",b:"Whatever new roads life brings I hope they lead you to opportunities confidence laughter and peace. Keep believing in yourself Princess. You have so much ahead of you."}
+ ];
+ let running=false,paused=false,finished=false,dist=0,speed=0,lane=0,last=0,hearts=0,heartsOnRoad=[];
+ const keys={left:false,right:false,up:false,down:false};
+ const $=id=>document.getElementById(id);
+ function makeHearts(){
+   heartsOnRoad=[];
+   for(let i=0;i<25;i++) heartsOnRoad.push({at:360+i*245,lane:[-.78,0,.78][(i*7+1)%3],collected:false});
+ }
+ function updateHud(){$('distance').textContent='♡ '+hearts+' / 25 HEARTS';}
+ function drawHeart(x,y,size){
+   ctx.save();ctx.translate(x,y);ctx.scale(size/24,size/24);
+   ctx.shadowColor='#ff65b5';ctx.shadowBlur=22;
+   ctx.fillStyle='#ff8fc8';ctx.beginPath();
+   ctx.moveTo(0,9);ctx.bezierCurveTo(-25,-7,-13,-22,0,-10);ctx.bezierCurveTo(13,-22,25,-7,0,9);ctx.fill();
+   ctx.restore();
+ }
+ function showMessage(i){
+   paused=true;speed=0;
+   $('msgKicker').textContent='STAGE '+(i+1)+' · '+((i+1)*5)+' HEARTS';
+   $('msgTitle').textContent=messages[i].t;
+   $('msgBody').textContent=messages[i].b;
+   $('message').classList.add('show');
+ }
+ function hideMessage(){$('message').classList.remove('show')}
+ function continueDrive(){
+   hideMessage();
+   if(hearts>=25){running=false;finished=true;$('finish').style.display='flex';return}
+   paused=false;last=performance.now();requestAnimationFrame(loop);
+ }
+ function start(){
+   dist=0;speed=0;lane=0;hearts=0;finished=false;paused=false;running=true;
+   makeHearts();updateHud();$('start').style.display='none';$('finish').style.display='none';hideMessage();
+   last=performance.now();requestAnimationFrame(loop);
+ }
+ $('startBtn').onclick=start;$('againBtn').onclick=start;$('continueBtn').onclick=continueDrive;
+ function keyName(k){if(['ArrowLeft','a','A'].includes(k))return'left';if(['ArrowRight','d','D'].includes(k))return'right';if(['ArrowUp','w','W'].includes(k))return'up';if(['ArrowDown','s','S'].includes(k))return'down'}
+ addEventListener('keydown',e=>{let k=keyName(e.key);if(k){keys[k]=true;e.preventDefault()}});
+ addEventListener('keyup',e=>{let k=keyName(e.key);if(k)keys[k]=false});
+ document.querySelectorAll('[data-key]').forEach(b=>{
+  const k=b.dataset.key;
+  const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('down')};
+  const off=e=>{e.preventDefault();keys[k]=false;b.classList.remove('down')};
+  b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));
+ });
+ function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let p of points.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill()}
+ function drawTree(x,y,s){ctx.fillStyle='#101523';ctx.fillRect(x-s*.08,y-s*.1,s*.16,s*.65);ctx.fillStyle='#11182a';ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x-s*.48,y+s*.05);ctx.lineTo(x+s*.48,y+s*.05);ctx.fill()}
+ function drawCar(x,y){ctx.save();ctx.translate(x,y);ctx.shadowColor='#ff8fc8';ctx.shadowBlur=18;ctx.fillStyle='#d94d91';ctx.beginPath();ctx.moveTo(-25,25);ctx.lineTo(-21,-6);ctx.quadraticCurveTo(-18,-24,-10,-27);ctx.lineTo(10,-27);ctx.quadraticCurveTo(18,-24,21,-6);ctx.lineTo(25,25);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#b8d8ed';ctx.beginPath();ctx.moveTo(-14,-8);ctx.lineTo(-9,-21);ctx.lineTo(9,-21);ctx.lineTo(14,-8);ctx.fill();ctx.fillStyle='#ffe9a8';ctx.fillRect(-21,13,7,5);ctx.fillRect(14,13,7,5);ctx.fillStyle='#171321';ctx.fillRect(-27,4,5,13);ctx.fillRect(22,4,5,13);ctx.restore()}
+ function render(){
+  const horizon=H*.43,center=W*.5,curve=Math.sin(dist*.0012)*W*.075;
+  let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#10172e');sky.addColorStop(.52,'#633752');sky.addColorStop(1,'#171323');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<55;i++){let x=(i*137.5)%W,y=(i*71.7)%(horizon*.9);ctx.fillStyle='rgba(255,231,246,.65)';ctx.fillRect(x,y,1.4,1.4)}
+  ctx.fillStyle='#ffe6ef';ctx.shadowColor='#ffb8dc';ctx.shadowBlur=28;ctx.beginPath();ctx.arc(W*.78,H*.17,Math.min(W,H)*.045,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  poly([[0,horizon],[W*.12,horizon*.72],[W*.25,horizon*.91],[W*.42,horizon*.62],[W*.58,horizon*.92],[W*.76,horizon*.7],[W,horizon],[W,H],[0,H]],'#202039');
+  ctx.fillStyle='#111727';ctx.fillRect(0,horizon,W,H-horizon);
+  let roadTop=W*.095,roadBottom=W*.83;
+  poly([[center+curve-roadTop/2,horizon],[center+curve+roadTop/2,horizon],[center+roadBottom/2,H],[center-roadBottom/2,H]],'#292832');
+  ctx.strokeStyle='#f7c7dc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(center+curve-roadTop/2,horizon);ctx.lineTo(center-roadBottom/2,H);ctx.moveTo(center+curve+roadTop/2,horizon);ctx.lineTo(center+roadBottom/2,H);ctx.stroke();
+  for(let i=0;i<14;i++){let p=((i/14+(dist*.0018)%1)%1),y=horizon+p*(H-horizon),ww=1+p*5,dashH=5+p*28;if(i%2===0){ctx.fillStyle='#f7e7ed';ctx.fillRect(center+curve*(1-p)-ww/2,y,ww,dashH)}}
+  for(let side of [-1,1])for(let i=0;i<8;i++){let p=((i/8+(dist*.00055)%1)%1),y=horizon+p*(H-horizon),half=roadTop/2+p*(roadBottom-roadTop)/2,x=center+curve*(1-p)+side*(half+18+p*W*.22);drawTree(x,y,10+p*48)}
+  // Hearts move toward the car in perspective. A missed heart is placed farther down the road again.
+  for(const h of heartsOnRoad){
+   if(h.collected)continue;
+   let gap=h.at-dist;
+   if(gap < -65){h.at=dist+850;h.lane=[-.78,0,.78][Math.floor(Math.random()*3)];gap=h.at-dist}
+   if(gap>1000)continue;
+   // The heart travels down the road toward the car's actual position.
+   // It can only be collected when its on-screen position overlaps the car.
+   const carY=H*.82, carX=center+lane*W*.24;
+   const collectRange=760;
+   let p=(1-gap/collectRange)*((carY-horizon)/(H-horizon));
+   p=Math.max(0,Math.min((carY-horizon)/(H-horizon),p));
+   let y=horizon+p*(H-horizon),half=roadTop/2+p*(roadBottom-roadTop)/2;
+   let x=center+curve*(1-p)+h.lane*half*.78;
+   let size=8+p*15;
+   drawHeart(x,y,size);
+   const heartRadius=size*.72;
+   const carWidth=25,carHeight=27;
+   const hitX=Math.abs(x-carX)<carWidth+heartRadius;
+   const hitY=Math.abs(y-carY)<carHeight+heartRadius;
+   if(hitX && hitY){
+    h.collected=true;hearts++;updateHud();
+    if(hearts%5===0){showMessage(hearts/5-1);break}
+   }
+  }
+  let carX=center+lane*W*.24,carY=H*.82;drawCar(carX,carY);
+  let vg=ctx.createLinearGradient(0,H*.72,0,H);vg.addColorStop(0,'transparent');vg.addColorStop(1,'#090912cc');ctx.fillStyle=vg;ctx.fillRect(0,H*.7,W,H*.3);
+ }
+ function loop(now){
+  if(!running||paused)return;
+  let dt=Math.min((now-last)/1000,.04);last=now;
+  if(keys.up)speed=Math.min(260,speed+190*dt);else speed=Math.max(75,speed-42*dt);
+  if(keys.down)speed=Math.max(0,speed-250*dt);
+  if(keys.left)lane=Math.max(-.95,lane-1.9*dt);
+  if(keys.right)lane=Math.min(.95,lane+1.9*dt);
+  dist+=speed*dt;render();
+  if(!paused)requestAnimationFrame(loop);
+ }
+ render();
+})();
+</script>
+</body></html>
